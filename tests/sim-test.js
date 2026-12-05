@@ -56,6 +56,13 @@ console.log('Physik-Tests ...');
   check('Spieler wird von fallendem Fels erschlagen', g.status === 'lost' && g.loseReason === 'crushed');
 }
 
+// 3b. Fallender Diamant tötet NICHT, sondern wird eingesammelt
+{
+  const g = E.createGame(mk(['  *', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
+  run(g, 2000);
+  check('Fallender Diamant wird eingesammelt (kein Tod)', g.player.alive && g.diamondsGot === 1 && g.status === 'playing');
+}
+
 // 4. Spieler sammelt Diamant, Ausgang öffnet sich, Sieg durch Ausgang
 {
   const g = E.createGame(mk(['  *', '  P', '                 E'], { diamonds: 1 }), { rng: () => 0.5 });

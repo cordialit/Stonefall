@@ -39,9 +39,12 @@
         canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
         canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        R.ts = Math.max(14, Math.floor(Math.min((w - 8) / E.W, (h - 90) / E.H)));
-        R.ox = Math.floor((w - R.ts * E.W) / 2);
-        R.oy = Math.floor((h - 70 - R.ts * E.H) / 2) + 40;
+        // "Sicht näher": gezoomte Kamera (~20x11 sichtbare Felder), folgt dem Spieler
+        R.ts = Math.max(20, Math.min(72, Math.floor(Math.min(w / 20, (h - 90) / 11.5))));
+        R.vw = Math.min(E.W, Math.ceil(w / R.ts));
+        R.vh = Math.min(E.H, Math.ceil((h - 90) / R.ts));
+        R.camX = 0; R.camY = 0;
+        R.ox = 0; R.oy = 40;
         R.atlas = {};
         R.bgKey = '';
       };
@@ -329,16 +332,30 @@
 
         R.shake = Math.max(0, R.shake - dtMs / 40);
         const shx = (Math.random() - 0.5) * R.shake, shy = (Math.random() - 0.5) * R.shake;
+
+        // Kamera folgt dem Spieler, am Stahl-Rand abgebremst
+        const p0 = g.player;
+        let tx = p0.rx + 0.5 - R.vw / 2, ty = p0.ry + 0.5 - R.vh / 2;
+        tx = Math.max(0, Math.min(E.W - R.vw, tx));
+        ty = Math.max(0, Math.min(E.H - R.vh, ty));
+        const ck = Math.min(1, dtMs / 120);
+        R.camX += (tx - R.camX) * ck;
+        R.camY += (ty - R.camY) * ck;
+        R.ox = Math.round((w - R.vw * R.ts) / 2 - R.camX * R.ts);
+        R.oy = 40 + Math.round(((h - 90) - R.vh * R.ts) / 2 - R.camY * R.ts);
+
         ctx.save();
         ctx.translate(shx, shy);
 
-        // Spielfeld-Hintergrund
-        const bw = E.W * R.ts, bh = E.H * R.ts;
+        // Spielfeld-Hintergrund (sichtbarer Ausschnitt)
+        const bw = R.vw * R.ts, bh = R.vh * R.ts;
         ctx.fillStyle = 'rgba(8,6,12,0.85)';
         ctx.fillRect(R.ox - 4, R.oy - 4, bw + 8, bh + 8);
 
-        // Statische Tiles
-        for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) {
+        // Statische Tiles (nur sichtbarer Bereich)
+        const x0 = Math.max(0, Math.floor(R.camX)), x1 = Math.min(E.W - 1, Math.ceil(R.camX + R.vw));
+        const y0 = Math.max(0, Math.floor(R.camY)), y1 = Math.min(E.H - 1, Math.ceil(R.camY + R.vh));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const c = g.grid[y][x];
           if (!c) continue;
           const px = R.ox + x * R.ts, py = R.oy + y * R.ts;
@@ -359,8 +376,8 @@
           }
         }
 
-        // Dynamische Entities (interpoliert)
-        for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) {
+        // Dynamische Entities (interpoliert, nur sichtbarer Bereich)
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const c = g.grid[y][x];
           if (!c) continue;
           c.rx += (c.x - c.rx) * Math.min(1, dtMs / 70);
