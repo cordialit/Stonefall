@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0e1a">
+  <title>Stonefall – Ein Klassiker im neuen Gewand</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>">
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-item" title="Diamanten"><span class="hud-ico">💎</span><span id="hud-diamonds">0/0</span></div>
+      <div class="hud-item" title="Zeit"><span class="hud-ico">⏱</span><span id="hud-time">0</span></div>
+      <div class="hud-item" title="Punkte"><span class="hud-ico">⭐</span><span id="hud-score">0</span></div>
+      <div class="hud-item" title="Level"><span class="hud-ico">🕳</span><span id="hud-level">1</span></div>
+      <button id="btn-pause" class="hud-btn" title="Pause (P)">⏸</button>
+      <button id="btn-mute" class="hud-btn" title="Musik an/aus (M)">🔊</button>
+    </div>
+
+    <!-- Touch D-Pad -->
+    <div id="dpad" class="hidden">
+      <button data-dir="up" class="dpad-btn dpad-up">▲</button>
+      <button data-dir="left" class="dpad-btn dpad-left">◀</button>
+      <button data-dir="down" class="dpad-btn dpad-down">▼</button>
+      <button data-dir="right" class="dpad-btn dpad-right">▶</button>
+    </div>
+
+    <!-- Overlay-Menüs -->
+    <div id="overlay">
+      <div id="menu" class="panel">
+        <h1 class="title">STONE<span>FALL</span></h1>
+        <p class="subtitle">Ein Klassiker im neuen Gewand</p>
+        <button id="btn-start" class="big-btn">▶ Spielen</button>
+        <button id="btn-levels" class="big-btn">🕳 Level wählen</button>
+        <button id="btn-howto" class="big-btn">❓ So geht's</button>
+        <p class="highscore">Highscore: <span id="menu-highscore">0</span></p>
+      </div>
+
+      <div id="levelselect" class="panel hidden">
+        <h2>Level wählen</h2>
+        <div id="level-grid"></div>
+        <button id="btn-levels-back" class="big-btn">← Zurück</button>
+      </div>
+
+      <div id="howto" class="panel hidden">
+        <h2>So geht's</h2>
+        <ul class="howto-list">
+          <li>🕹 Bewege dich mit <b>Pfeiltasten / WASD</b> oder dem <b>D-Pad / Swipe</b>.</li>
+          <li>💎 Sammle genug <b>Diamanten</b>, dann öffnet sich der <b>Ausgang</b>.</li>
+          <li>⏱ beeil dich – die <b>Zeit</b> läuft!</li>
+          <li>🪨 Vorsicht vor <b>fallenden Felsen</b> – seitlich ausweichen oder schieben.</li>
+          <li>🦋 <b>Schmetterlinge</b> verwandeln sich beim Fels-Treffer in 9 Diamanten.</li>
+          <li>🔥 <b>Feuerfliegen</b> explodieren und reißen Mauern ein.</li>
+          <li>🟢 Die <b>Amöbe</b> wächst – umzingele sie, bis sie zu Diamanten erstarrt.</li>
+          <li>🟣 Die <b>magische Wand</b> verwandelt fallende Felsen in Diamanten.</li>
+        </ul>
+        <button id="btn-howto-back" class="big-btn">← Zurück</button>
+      </div>
+
+      <div id="paused" class="panel hidden">
+        <h2>Pause</h2>
+        <button id="btn-resume" class="big-btn">▶ Weiter</button>
+        <button id="btn-restart" class="big-btn">↻ Level neu</button>
+        <button id="btn-quit" class="big-btn">☰ Menü</button>
+      </div>
+
+      <div id="message" class="panel hidden">
+        <h2 id="msg-title">Level geschafft!</h2>
+        <p id="msg-body"></p>
+        <button id="btn-next" class="big-btn">▶ Nächstes Level</button>
+        <button id="btn-retry" class="big-btn">↻ Nochmal</button>
+        <button id="btn-msg-menu" class="big-btn">☰ Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #0b0e1a;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #e8e4d8;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-wrap { position: fixed; inset: 0; }
+#game { position: absolute; inset: 0; display: block; }
+
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, rgba(10,8,18,0.92), rgba(10,8,18,0.55) 80%, transparent);
+  font-size: clamp(14px, 2.4vw, 20px);
+  font-weight: 600;
+  z-index: 5;
+  pointer-events: none;
+}
+.hud-item { display: flex; align-items: center; gap: 5px; text-shadow: 0 2px 4px #000; }
+.hud-ico { font-size: 1.1em; }
+#hud-time.low { color: #ff6b5a; animation: pulse 0.5s infinite alternate; }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+.hud-btn {
+  pointer-events: auto;
+  margin-left: auto;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; border-radius: 8px;
+  font-size: 1em; padding: 4px 10px; cursor: pointer;
+}
+.hud-btn + .hud-btn { margin-left: 0; }
+.hud-btn:active { background: rgba(255,255,255,0.25); }
+
+/* ---------- D-Pad (Touch) ---------- */
+#dpad {
+  position: absolute;
+  left: 12px; bottom: 14px;
+  width: 132px; height: 132px;
+  z-index: 6;
+  opacity: 0.85;
+}
+.dpad-btn {
+  position: absolute;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(30,26,48,0.6);
+  color: #fff; font-size: 16px;
+  touch-action: none;
+}
+.dpad-up    { left: 44px; top: 0; }
+.dpad-left  { left: 0; top: 44px; }
+.dpad-down  { left: 44px; top: 88px; }
+.dpad-right { left: 88px; top: 44px; }
+.dpad-btn:active { background: rgba(120,90,220,0.6); }
+@media (hover: hover) and (pointer: fine) { #dpad { display: none !important; } }
+
+/* ---------- Overlays ---------- */
+#overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5,4,10,0.72);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+}
+#overlay.hidden { display: none !important; }
+
+.panel {
+  background: linear-gradient(160deg, #1c1730, #120e20);
+  border: 1px solid rgba(150,120,255,0.35);
+  border-radius: 18px;
+  padding: clamp(18px, 4vw, 36px);
+  max-width: min(92vw, 560px);
+  max-height: 88vh;
+  overflow-y: auto;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.title {
+  font-size: clamp(38px, 9vw, 64px);
+  letter-spacing: 4px;
+  color: #f5efe0;
+  text-shadow: 0 4px 0 #4a3a6a, 0 0 30px rgba(120,90,255,0.6);
+}
+.title span { color: #6ee7ff; }
+.subtitle { margin: 6px 0 22px; color: #b8aed6; font-style: italic; }
+.highscore { margin-top: 18px; color: #ffd76a; font-weight: 600; }
+
+.big-btn {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 13px 18px;
+  font-size: clamp(16px, 3vw, 20px);
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(160deg, #6d3df0, #4318b8);
+  border: none; border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #2c0f7a, 0 8px 18px rgba(0,0,0,0.4);
+  transition: transform 0.08s;
+}
+.big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2c0f7a; }
+
+#level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+.level-cell {
+  padding: 10px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: #fff; font-weight: 700; cursor: pointer;
+}
+.level-cell.done { background: rgba(80,220,130,0.25); border-color: rgba(80,220,130,0.6); }
+.level-cell.locked { opacity: 0.35; cursor: not-allowed; }
+.level-cell:not(.locked):active { background: rgba(120,90,255,0.5); }
+.level-cell small { display: block; font-weight: 400; font-size: 10px; color: #b8aed6; }
+
+.howto-list { text-align: left; line-height: 1.55; padding-left: 18px; margin-bottom: 16px; font-size: clamp(13px, 2.6vw, 16px); }
+
+#msg-title { margin-bottom: 8px; font-size: clamp(24px, 6vw, 36px); }
+#msg-body { color: #b8aed6; margin-bottom: 14px; line-height: 1.5; }

@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, 'vibe/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Level-Validierung
+        run: node tests/validate-levels.js
+      - name: Physiktests
+        run: node tests/sim-test.js
+      - name: Bot-Durchläufe
+        run: node tests/bot-test.js
+      - name: DOM-Smoke-Test
+        run: node tests/dom-smoke.js
