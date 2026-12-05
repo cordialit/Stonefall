@@ -56,6 +56,13 @@ console.log('Physik-Tests ...');
   check('Spieler wird von fallendem Fels erschlagen', g.status === 'lost' && g.loseReason === 'crushed');
 }
 
+// 3a. Spieler gräbt sich unter einen ruhenden Stein -> Stein fällt -> Tod (Spieler ist KEINE Stütze)
+{
+  const g = E.createGame(mk(['  O', '  .', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
+  E.queueDir(g, 'up'); run(g, 800);
+  check('Untergraben unter Stein: Spieler wird erschlagen (keine Stütze)', g.status === 'lost' && g.loseReason === 'crushed');
+}
+
 // 3b. Fallender Diamant tötet NICHT, sondern wird eingesammelt
 {
   const g = E.createGame(mk(['  *', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
