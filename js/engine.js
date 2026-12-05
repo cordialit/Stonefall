@@ -146,7 +146,9 @@
     const target = cell(g, nx, ny);
     if (!target) {
       if (g.player.alive && g.player.x === nx && g.player.y === ny) {
-        setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = false;
+        setCell(g, c.x, c.y, null);
+        if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // Diamant von unten: einsammeln statt Tod
+        setCell(g, nx, ny, c); c.falling = false;
         killPlayer(g, 'crushed');
         return true;
       }
@@ -174,6 +176,7 @@
             return true;
           }
           if (g.player.alive && g.player.x === nx && g.player.y === ty + 1) {
+            if (nt === TILE.DIAMOND) { collectDiamond(g, nx, ty + 1); return true; }
             const nc = makeCell(nt, nx, ty); nc.falling = false; setCell(g, nx, ty, nc);
             killPlayer(g, 'crushed');
             return true;
@@ -199,11 +202,19 @@
     // Spieler wird getroffen, sobald fallender Stein seine Zelle erreicht
     if (g.player.alive && g.player.x === nx && g.player.y === ny) {
       setCell(g, c.x, c.y, null);
+      if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // Diamant: einsammeln statt Tod
       setCell(g, nx, ny, c); c.falling = false;
       killPlayer(g, 'crushed');
       return true;
     }
     return false;
+  }
+
+  function collectDiamond(g, x, y) {
+    g.diamondsGot++;
+    g.score += g.diamondValue;
+    ev(g, 'diamond', x, y);
+    if (g.diamondsGot >= g.diamondsNeeded) openExit(g);
   }
 
   function tryRoll(g, c) {
@@ -234,7 +245,9 @@
       return true;
     }
     if (g.player.alive && g.player.x === nx && g.player.y === ny) {
-      setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = false;
+      setCell(g, c.x, c.y, null);
+      if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // rollender Diamant: einsammeln
+      setCell(g, nx, ny, c); c.falling = false;
       killPlayer(g, 'crushed');
       return true;
     }
@@ -373,10 +386,7 @@
       case TILE.DIAMOND: {
         setCell(g, nx, ny, null);
         p.x = nx; p.y = ny; p.moving = 1;
-        g.diamondsGot++;
-        g.score += g.diamondValue;
-        ev(g, 'diamond', nx, ny);
-        if (g.diamondsGot >= g.diamondsNeeded) openExit(g);
+        collectDiamond(g, nx, ny);
         return true;
       }
       case TILE.BOULDER: {
