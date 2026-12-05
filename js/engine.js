@@ -34,7 +34,14 @@
   const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
   function makeCell(t, x, y) {
-    return { t, x, y, falling: false, rollDir: 0, dir: 'left', nextMove: 0, rx: x, ry: y, phase: Math.random() * Math.PI * 2 };
+    return { t, x, y, falling: false, fallDist: 0, rollDir: 0, dir: 'left', nextMove: 0, rx: x, ry: y, phase: Math.random() * Math.PI * 2 };
+  }
+
+  // Treffer auf den Spieler: 'crush' (tödlich ab >=2 Feldern Fallhöhe inkl. ausstehendem Schritt),
+  // 'support' (Spieler stützt), 'diamond' (einsammeln)
+  function playerHitKind(c, pending) {
+    if (c.t === TILE.DIAMOND) return 'diamond';
+    return (c.fallDist + (pending || 0)) >= 2 ? 'crush' : 'support';
   }
 
   function parseLevel(def) {
@@ -146,13 +153,17 @@
     const target = cell(g, nx, ny);
     if (!target) {
       if (g.player.alive && g.player.x === nx && g.player.y === ny) {
-        setCell(g, c.x, c.y, null);
-        if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // Diamant von unten: einsammeln statt Tod
-        setCell(g, nx, ny, c); c.falling = false;
-        killPlayer(g, 'crushed');
+        const kind = playerHitKind(c, 1);
+        if (kind === 'diamond') { setCell(g, c.x, c.y, null); collectDiamond(g, nx, ny); return true; }
+        if (kind === 'crush') {
+          setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = false;
+          killPlayer(g, 'crushed');
+          return true;
+        }
+        c.falling = false; // Spieler stützt den Stein: Stein bleibt liegen, kein Tod
         return true;
       }
-      setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = true;
+      setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = true; c.fallDist++;
       return true;
     }
     if (target.t === TILE.MAGIC) {
@@ -164,7 +175,7 @@
         let ty = ny;
         for (;;) {
           const below = cell(g, nx, ty + 1);
-          if (!below) { const nc = makeCell(nt, nx, ty + 1); nc.falling = true; setCell(g, nx, ty + 1, nc); return true; }
+          if (!below) { const nc = makeCell(nt, nx, ty + 1); nc.falling = true; nc.fallDist = c.fallDist + (ty + 1 - c.y); setCell(g, nx, ty + 1, nc); return true; }
           if (below.t === TILE.MAGIC && g.magicActive) { ty++; continue; }
           if (below.t === TILE.FIREFLY || below.t === TILE.BUTTERFLY) {
             const intoD = below.t === TILE.BUTTERFLY;
@@ -177,8 +188,10 @@
           }
           if (g.player.alive && g.player.x === nx && g.player.y === ty + 1) {
             if (nt === TILE.DIAMOND) { collectDiamond(g, nx, ty + 1); return true; }
-            const nc = makeCell(nt, nx, ty); nc.falling = false; setCell(g, nx, ty, nc);
-            killPlayer(g, 'crushed');
+            const dist = c.fallDist + (ty + 1 - c.y);
+            const nc = makeCell(nt, c.x, c.y); nc.falling = false; nc.fallDist = dist;
+            if (dist >= 2) { setCell(g, c.x, c.y, nc); killPlayer(g, 'crushed'); return true; }
+            setCell(g, c.x, c.y, nc); // Stützen
             return true;
           }
           // landet auf der magischen Wand (belegt deren Zelle nicht, bleibt darüber stehen)
@@ -201,10 +214,14 @@
     }
     // Spieler wird getroffen, sobald fallender Stein seine Zelle erreicht
     if (g.player.alive && g.player.x === nx && g.player.y === ny) {
-      setCell(g, c.x, c.y, null);
-      if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // Diamant: einsammeln statt Tod
-      setCell(g, nx, ny, c); c.falling = false;
-      killPlayer(g, 'crushed');
+      const kind = playerHitKind(c, 1);
+      if (kind === 'diamond') { setCell(g, c.x, c.y, null); collectDiamond(g, nx, ny); return true; }
+      if (kind === 'crush') {
+        setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = false;
+        killPlayer(g, 'crushed');
+        return true;
+      }
+      c.falling = false; // Stützen: kein Tod bei Fallhöhe < 2
       return true;
     }
     return false;
@@ -245,11 +262,14 @@
       return true;
     }
     if (g.player.alive && g.player.x === nx && g.player.y === ny) {
-      setCell(g, c.x, c.y, null);
-      if (c.t === TILE.DIAMOND) { collectDiamond(g, nx, ny); return true; } // rollender Diamant: einsammeln
-      setCell(g, nx, ny, c); c.falling = false;
-      killPlayer(g, 'crushed');
-      return true;
+      const kind = playerHitKind(c, 0);
+      if (kind === 'diamond') { setCell(g, c.x, c.y, null); collectDiamond(g, nx, ny); return true; }
+      if (kind === 'crush') {
+        setCell(g, c.x, c.y, null); setCell(g, nx, ny, c); c.falling = false;
+        killPlayer(g, 'crushed');
+        return true;
+      }
+      return false; // gerollter Stein mit Fallhöhe < 2: Spieler blockt, kein Tod
     }
     if (target) return false;
     setCell(g, c.x, c.y, null); setCell(g, nx, ny, c);
@@ -259,9 +279,12 @@
   function gravityTick(g, c) {
     if (c.t !== TILE.BOULDER && c.t !== TILE.DIAMOND) return;
     const below = cell(g, c.x, c.y + 1);
-    if (!below || below.t === TILE.EMPTY) { moveEntityDown(g, c); return; }
+    if (!below || below.t === TILE.EMPTY) {
+      if (!c.falling) c.fallDist = 0; // neuer Fall beginnt
+      moveEntityDown(g, c); return;
+    }
     if (below.t === TILE.MAGIC) {
-      if (g.magicActive) { moveEntityDown(g, c); return; }
+      if (g.magicActive) { if (!c.falling) c.fallDist = 0; moveEntityDown(g, c); return; }
       if (c.falling) { // fallender Stein schlägt die Wand ein und aktiviert sie
         g.magicActive = true;
         g.magicTimer = g.def.magicTime || T.magicDefault;
@@ -275,6 +298,7 @@
     if (isRoundTop(below.t)) { tryRoll(g, c); return; }
     // Gegner oder Spieler direkt darunter wird beim Fallen getroffen (siehe moveEntityDown)
     if (below.t === TILE.FIREFLY || below.t === TILE.BUTTERFLY || (g.player.alive && g.player.x === c.x && g.player.y === c.y + 1)) {
+      if (!c.falling) c.fallDist = 0;
       moveEntityDown(g, c); return;
     }
     c.falling = false;

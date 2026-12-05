@@ -49,18 +49,25 @@ console.log('Physik-Tests ...');
   check('Oberer Fels rollt ab (nebeneinander auf y=20)', cells.length === 2 && cells.every(c => c.y === 20) && cells[0].x !== cells[1].x);
 }
 
-// 3. Fallender Fels erschlägt Spieler
+// 3. Fallender Fels (>=2 Felder Fallhöhe) erschlägt Spieler
+{
+  const g = E.createGame(mk(['  O', '  ', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
+  run(g, 3000);
+  check('Fels nach 2+ Feldern Fallhöhe tödlich', g.status === 'lost' && g.loseReason === 'crushed');
+}
+
+// 3c. Fallhöhe < 2: Spieler stützt den Stein, überlebt
 {
   const g = E.createGame(mk(['  O', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
-  run(g, 3000);
-  check('Spieler wird von fallendem Fels erschlagen', g.status === 'lost' && g.loseReason === 'crushed');
+  run(g, 2000);
+  check('Fels nach nur 1 Feld Fallhöhe: Spieler stützt, lebt', g.status === 'playing' && g.player.alive);
 }
 
 // 3a. Spieler gräbt sich unter einen ruhenden Stein -> Stein fällt -> Tod (Spieler ist KEINE Stütze)
 {
   const g = E.createGame(mk(['  O', '  .', '  P', '                 E'], { diamonds: 99 }), { rng: () => 0.5 });
   E.queueDir(g, 'up'); run(g, 800);
-  check('Untergraben unter Stein: Spieler wird erschlagen (keine Stütze)', g.status === 'lost' && g.loseReason === 'crushed');
+  check('Untergraben (1 Feld Fall): Spieler stützt Stein und lebt', g.status === 'playing' && g.player.alive);
 }
 
 // 3b. Fallender Diamant tötet NICHT, sondern wird eingesammelt
