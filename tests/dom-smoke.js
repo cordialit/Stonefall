@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const root = '/workspace/github__cordialit__Stonefall';
+const root = path.join(__dirname, '..');
 
 // ---- Canvas-Context-Stub ----
 function ctxStub() {
